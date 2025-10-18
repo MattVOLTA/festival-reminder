@@ -1,0 +1,55 @@
+================================
+ENVIRONMENT VARIABLES SETUP
+================================
+
+Create a file named ".env" in the project root and copy this content:
+
+# Server Configuration
+PORT=3000
+
+# Email Service Configuration
+# Choose ONE option below:
+
+# ============================================
+# OPTION 1: Gmail (Easiest for Testing)
+# ============================================
+EMAIL_SERVICE=gmail
+EMAIL_USER=your.email@gmail.com
+EMAIL_PASSWORD=your-app-specific-password
+
+# How to get Gmail App Password:
+# 1. Go to https://myaccount.google.com/security
+# 2. Enable 2-Step Verification if not already enabled
+# 3. Go to "App passwords" 
+# 4. Select "Mail" and your device
+# 5. Copy the 16-character password and paste above
+
+
+# ============================================
+# OPTION 2: SendGrid (Recommended for Production)
+# ============================================
+# EMAIL_SERVICE=sendgrid
+# SENDGRID_API_KEY=your-sendgrid-api-key
+# EMAIL_FROM=noreply@yourdomain.com
+
+# How to get SendGrid API Key:
+# 1. Sign up at https://sendgrid.com (Free tier: 100 emails/day)
+# 2. Go to Settings → API Keys
+# 3. Create API Key with "Mail Send" permissions
+# 4. Copy the key and paste above
+
+
+# ============================================
+# OPTION 3: AWS SES (For Production at Scale)
+# ============================================
+# EMAIL_SERVICE=ses
+# AWS_ACCESS_KEY_ID=your-access-key
+# AWS_SECRET_ACCESS_KEY=your-secret-key
+# AWS_REGION=us-east-1
+# EMAIL_FROM=noreply@yourdomain.com
+
+
+# Other Configuration
+REMINDER_DAYS_BEFORE=3
+DATABASE_PATH=./festival_reminders.db
+

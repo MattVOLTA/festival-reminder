@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Festival Reminder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .festival-card {
+            transition: all 0.2s ease;
+        }
+        .festival-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .festival-card.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-orange-50 to-pink-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🎉 Indian Festival Reminder</h1>
+            <p class="text-gray-600">Never miss your favorite festivals - get reminded via email!</p>
+        </div>
+
+        <!-- Email Input Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">
+                📧 Your Email Address
+            </label>
+            <div class="flex gap-3">
+                <div class="flex-1">
+                    <input 
+                        type="email" 
+                        id="email" 
+                        placeholder="your.email@example.com"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                        required
+                        pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
+                        oninput="validateEmail()"
+                    />
+                    <p id="email-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                    <p id="email-success" class="text-xs text-green-600 mt-1 hidden">✓ Valid email format</p>
+                </div>
+                <button 
+                    onclick="savePreferences()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold transition-colors"
+                >
+                    Save Reminders
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+                Selected: <span id="selected-count" class="font-semibold text-blue-600">0</span> festivals
+            </p>
+        </div>
+
+        <!-- Festivals List -->
+        <div id="festivals-container" class="space-y-4 mb-6">
+            <!-- Festival cards will be inserted here -->
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex justify-between items-center bg-white rounded-lg shadow-md p-4">
+            <button 
+                id="prev-btn"
+                onclick="changePage(-1)" 
+                class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                ← Previous
+            </button>
+            <span id="page-info" class="text-gray-700 font-semibold">Page 1</span>
+            <button 
+                id="next-btn"
+                onclick="changePage(1)" 
+                class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                Next →
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Festival data from research
+        const festivals = [
+            { id: 1, name: "Makar Sankranti", date: "Jan 14, 2025", religion: "Hindu", type: "Harvest Festival", description: "Marks the sun's transition into Capricorn. Celebrated with kite flying, bonfires, and feasts." },
+            { id: 2, name: "Republic Day", date: "Jan 26, 2025", religion: "National", type: "National Holiday", description: "Commemorates the adoption of India's constitution with grand parades." },
+            { id: 3, name: "Maha Shivaratri", date: "Feb 26, 2025", religion: "Hindu", type: "Religious", description: "A night dedicated to Lord Shiva with fasting and night-long vigils." },
+            { id: 4, name: "Holi", date: "Mar 14, 2025", religion: "Hindu", type: "Spring Festival", description: "The festival of colors celebrating spring with vibrant powders and joy." },
+            { id: 5, name: "Eid al-Fitr", date: "Mar 30, 2025", religion: "Islam", type: "Religious", description: "Marks the end of Ramadan with prayers, feasting, and celebration." },
+            { id: 6, name: "Ram Navami", date: "Apr 6, 2025", religion: "Hindu", type: "Religious", description: "Celebrates the birth of Lord Rama with prayers and readings." },
+            { id: 7, name: "Mahavir Jayanti", date: "Apr 9, 2025", religion: "Jain", type: "Religious", description: "Commemorates the birth of Lord Mahavira with prayers and processions." },
+            { id: 8, name: "Good Friday", date: "Apr 18, 2025", religion: "Christian", type: "Religious", description: "Commemorates the crucifixion of Jesus Christ with solemn services." },
+            { id: 9, name: "Baisakhi", date: "Apr 14, 2025", religion: "Sikh", type: "Harvest/New Year", description: "Sikh New Year and harvest festival with processions and dancing." },
+            { id: 10, name: "Buddha Purnima", date: "May 12, 2025", religion: "Buddhist", type: "Religious", description: "Celebrates the birth, enlightenment, and death of Buddha." },
+            { id: 11, name: "Eid al-Adha", date: "Jun 6-7, 2025", religion: "Islam", type: "Religious", description: "Festival of Sacrifice with prayers and charitable acts." },
+            { id: 12, name: "Rath Yatra", date: "Jun 27, 2025", religion: "Hindu", type: "Religious", description: "Grand chariot festival of Lord Jagannath in Puri, Odisha." },
+            { id: 13, name: "Guru Purnima", date: "Jul 10, 2025", religion: "Hindu", type: "Religious", description: "Honors spiritual and academic teachers with prayers." },
+            { id: 14, name: "Raksha Bandhan", date: "Aug 9, 2025", religion: "Hindu", type: "Cultural", description: "Celebrates the bond between brothers and sisters." },
+            { id: 15, name: "Janmashtami", date: "Aug 16, 2025", religion: "Hindu", type: "Religious", description: "Celebrates the birth of Lord Krishna with fasting and devotion." },
+            { id: 16, name: "Ganesh Chaturthi", date: "Aug 27, 2025", religion: "Hindu", type: "Religious", description: "Celebrates the birth of Lord Ganesha with grand festivities." },
+            { id: 17, name: "Onam", date: "Sep 4, 2025", religion: "Hindu", type: "Harvest Festival", description: "Kerala's harvest festival with boat races and elaborate feasts." },
+            { id: 18, name: "Navaratri", date: "Sep 22 - Oct 1, 2025", religion: "Hindu", type: "Religious", description: "Nine nights dedicated to Goddess Durga with fasting and dance." },
+            { id: 19, name: "Durga Puja", date: "Sep 28 - Oct 2, 2025", religion: "Hindu", type: "Religious", description: "Celebrates Goddess Durga's victory with elaborate pandals." },
+            { id: 20, name: "Dussehra", date: "Oct 2, 2025", religion: "Hindu", type: "Religious", description: "Celebrates the victory of good over evil with effigies burning." },
+            { id: 21, name: "Karva Chauth", date: "Oct 9, 2025", religion: "Hindu", type: "Cultural", description: "Married women fast for their husbands' well-being." },
+            { id: 22, name: "Diwali", date: "Oct 21, 2025", religion: "Hindu", type: "Festival of Lights", description: "The biggest Indian festival celebrating light over darkness." },
+            { id: 23, name: "Bhai Dooj", date: "Oct 23, 2025", religion: "Hindu", type: "Cultural", description: "Celebrates the bond between brothers and sisters." },
+            { id: 24, name: "Chhath Puja", date: "Oct 27, 2025", religion: "Hindu", type: "Folk Festival", description: "Dedicated to Sun God with rituals at sunrise and sunset." },
+            { id: 25, name: "Guru Nanak Jayanti", date: "Nov 5, 2025", religion: "Sikh", type: "Religious", description: "Celebrates the birth of Guru Nanak, founder of Sikhism." },
+            { id: 26, name: "Christmas", date: "Dec 25, 2025", religion: "Christian", type: "Religious", description: "Celebrates the birth of Jesus Christ with prayers and joy." }
+        ];
+
+        let currentPage = 1;
+        const festivalsPerPage = 10;
+        let selectedFestivals = new Set();
+
+        // Religion colors
+        const religionColors = {
+            'Hindu': 'bg-orange-100 text-orange-800',
+            'Islam': 'bg-green-100 text-green-800',
+            'Christian': 'bg-blue-100 text-blue-800',
+            'Sikh': 'bg-yellow-100 text-yellow-800',
+            'Jain': 'bg-purple-100 text-purple-800',
+            'Buddhist': 'bg-indigo-100 text-indigo-800',
+            'National': 'bg-red-100 text-red-800'
+        };
+
+        function renderFestivals() {
+            const container = document.getElementById('festivals-container');
+            const startIdx = (currentPage - 1) * festivalsPerPage;
+            const endIdx = startIdx + festivalsPerPage;
+            const festivalsToShow = festivals.slice(startIdx, endIdx);
+
+            container.innerHTML = festivalsToShow.map(festival => `
+                <div class="festival-card bg-white rounded-lg shadow-md p-5 border-2 border-transparent cursor-pointer ${selectedFestivals.has(festival.id) ? 'selected' : ''}" 
+                     onclick="toggleFestival(${festival.id})">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-3 mb-2">
+                                <input 
+                                    type="checkbox" 
+                                    ${selectedFestivals.has(festival.id) ? 'checked' : ''}
+                                    class="w-5 h-5 text-blue-600 rounded"
+                                    onclick="event.stopPropagation()"
+                                    onchange="toggleFestival(${festival.id})"
+                                />
+                                <h3 class="text-xl font-bold text-gray-800">${festival.name}</h3>
+                            </div>
+                            <div class="ml-8 space-y-2">
+                                <div class="flex items-center gap-4 text-sm">
+                                    <span class="text-gray-600">📅 ${festival.date}</span>
+                                    <span class="px-2 py-1 rounded-full text-xs font-semibold ${religionColors[festival.religion] || 'bg-gray-100 text-gray-800'}">
+                                        ${festival.religion}
+                                    </span>
+                                    <span class="text-gray-500">${festival.type}</span>
+                                </div>
+                                <p class="text-gray-600 text-sm">${festival.description}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            updatePaginationControls();
+            updateSelectedCount();
+        }
+
+        function toggleFestival(festivalId) {
+            if (selectedFestivals.has(festivalId)) {
+                selectedFestivals.delete(festivalId);
+            } else {
+                selectedFestivals.add(festivalId);
+            }
+            renderFestivals();
+        }
+
+        function updateSelectedCount() {
+            document.getElementById('selected-count').textContent = selectedFestivals.size;
+        }
+
+        function updatePaginationControls() {
+            const totalPages = Math.ceil(festivals.length / festivalsPerPage);
+            document.getElementById('page-info').textContent = `Page ${currentPage} of ${totalPages}`;
+            document.getElementById('prev-btn').disabled = currentPage === 1;
+            document.getElementById('next-btn').disabled = currentPage === totalPages;
+        }
+
+        function changePage(direction) {
+            const totalPages = Math.ceil(festivals.length / festivalsPerPage);
+            const newPage = currentPage + direction;
+            
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderFestivals();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Email validation function with comprehensive regex
+        function isValidEmail(email) {
+            // RFC 5322 compliant email regex (simplified but robust)
+            const emailRegex = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+            
+            // Additional validation checks
+            if (!email || email.length === 0) return false;
+            if (email.length > 254) return false; // Max email length per RFC
+            if (!emailRegex.test(email)) return false;
+            
+            // Check for consecutive dots
+            if (email.includes('..')) return false;
+            
+            // Check local part (before @)
+            const [localPart, domain] = email.split('@');
+            if (!localPart || localPart.length > 64) return false; // Max local part length
+            if (localPart.startsWith('.') || localPart.endsWith('.')) return false;
+            
+            // Check domain part
+            if (!domain || domain.length === 0) return false;
+            if (domain.startsWith('-') || domain.endsWith('-')) return false;
+            if (domain.startsWith('.') || domain.endsWith('.')) return false;
+            
+            return true;
+        }
+
+        // Real-time email validation feedback
+        function validateEmail() {
+            const emailInput = document.getElementById('email');
+            const email = emailInput.value.trim();
+            const errorMsg = document.getElementById('email-error');
+            const successMsg = document.getElementById('email-success');
+            
+            if (email.length === 0) {
+                emailInput.classList.remove('border-red-500', 'border-green-500');
+                emailInput.classList.add('border-gray-300');
+                errorMsg.classList.add('hidden');
+                successMsg.classList.add('hidden');
+                return;
+            }
+            
+            if (isValidEmail(email)) {
+                emailInput.classList.remove('border-red-500', 'border-gray-300');
+                emailInput.classList.add('border-green-500');
+                errorMsg.classList.add('hidden');
+                successMsg.classList.remove('hidden');
+            } else {
+                emailInput.classList.remove('border-green-500', 'border-gray-300');
+                emailInput.classList.add('border-red-500');
+                successMsg.classList.add('hidden');
+                errorMsg.classList.remove('hidden');
+                errorMsg.textContent = '✗ Please enter a valid email address';
+            }
+        }
+
+        async function savePreferences() {
+            const email = document.getElementById('email').value.trim();
+            
+            if (!email) {
+                alert('⚠️ Please enter your email address!');
+                document.getElementById('email').focus();
+                return;
+            }
+
+            if (!isValidEmail(email)) {
+                alert('⚠️ Please enter a valid email address!\n\nExamples:\n• user@example.com\n• john.doe@domain.co.uk\n• name123@company.org');
+                document.getElementById('email').focus();
+                return;
+            }
+
+            if (selectedFestivals.size === 0) {
+                alert('⚠️ Please select at least one festival!');
+                return;
+            }
+
+            const selectedFestivalsList = festivals.filter(f => selectedFestivals.has(f.id));
+            
+            // Show loading state
+            const saveBtn = event.target;
+            const originalText = saveBtn.textContent;
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+                // Send to backend API
+                const response = await fetch('http://localhost:3000/api/subscribe', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        festivalIds: Array.from(selectedFestivals)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert(`✅ Success! You will receive reminders for ${selectedFestivals.size} festivals at ${email}\n\nA confirmation email has been sent to your inbox.\n\nSelected festivals:\n${selectedFestivalsList.map(f => `• ${f.name}`).join('\n')}`);
+                } else {
+                    throw new Error(data.error || 'Failed to save subscriptions');
+                }
+            } catch (error) {
+                console.error('Error saving subscriptions:', error);
+                
+                // Check if server is running
+                if (error.message.includes('fetch')) {
+                    alert('⚠️ Unable to connect to server.\n\nMake sure the backend server is running:\n\n1. Open terminal\n2. Navigate to project folder\n3. Run: npm install\n4. Run: npm start\n\nThen try again.');
+                } else {
+                    alert(`⚠️ Error: ${error.message}\n\nPlease try again or contact support.`);
+                }
+            } finally {
+                // Reset button
+                saveBtn.disabled = false;
+                saveBtn.textContent = originalText;
+            }
+        }
+
+        // Test suite for email validation
+        function runEmailValidationTests() {
+            const tests = [
+                // Valid emails
+                { email: 'user@example.com', expected: true, description: 'Simple valid email' },
+                { email: 'john.doe@example.com', expected: true, description: 'Email with dot in local part' },
+                { email: 'user+tag@example.co.uk', expected: true, description: 'Email with plus and multi-level domain' },
+                { email: 'first_last@sub.domain.com', expected: true, description: 'Email with underscore and subdomain' },
+                { email: 'user123@test-domain.org', expected: true, description: 'Email with numbers and hyphen in domain' },
+                
+                // Invalid emails
+                { email: '', expected: false, description: 'Empty string' },
+                { email: 'notanemail', expected: false, description: 'No @ symbol' },
+                { email: '@example.com', expected: false, description: 'Missing local part' },
+                { email: 'user@', expected: false, description: 'Missing domain' },
+                { email: 'user..name@example.com', expected: false, description: 'Consecutive dots' },
+                { email: '.user@example.com', expected: false, description: 'Starting with dot' },
+                { email: 'user.@example.com', expected: false, description: 'Ending with dot' },
+                { email: 'user@.example.com', expected: false, description: 'Domain starting with dot' },
+                { email: 'user@example.com.', expected: false, description: 'Domain ending with dot' },
+                { email: 'user@-example.com', expected: false, description: 'Domain starting with hyphen' },
+                { email: 'user@example-.com', expected: false, description: 'Domain ending with hyphen' },
+                { email: 'user@example', expected: false, description: 'Missing TLD' },
+                { email: 'user name@example.com', expected: false, description: 'Space in email' },
+                { email: 'user@exam ple.com', expected: false, description: 'Space in domain' },
+            ];
+
+            console.log('🧪 Running Email Validation Tests...\n');
+            let passed = 0;
+            let failed = 0;
+
+            tests.forEach((test, index) => {
+                const result = isValidEmail(test.email);
+                const status = result === test.expected ? '✅ PASS' : '❌ FAIL';
+                
+                if (result === test.expected) {
+                    passed++;
+                } else {
+                    failed++;
+                    console.log(`${status} - Test ${index + 1}: ${test.description}`);
+                    console.log(`   Email: "${test.email}"`);
+                    console.log(`   Expected: ${test.expected}, Got: ${result}\n`);
+                }
+            });
+
+            console.log(`\n📊 Test Results: ${passed}/${tests.length} passed, ${failed}/${tests.length} failed`);
+            
+            if (failed === 0) {
+                console.log('✨ All tests passed! Email validation is working correctly.');
+            }
+
+            return { passed, failed, total: tests.length };
+        }
+
+        // Initialize on page load
+        renderFestivals();
+
+        // Run email validation tests on page load (check console for results)
+        console.log('🚀 Festival Reminder App Initialized');
+        console.log('📧 Running email validation tests...');
+        runEmailValidationTests();
+    </script>
+</body>
+</html>
+
